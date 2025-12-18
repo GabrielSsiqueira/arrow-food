@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Arrow Restaurante{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    {% block head %}{% endblock %}
+</head>
+<body>
+
+    <header>
+        <nav class="navbar">
+            <div class="logo">
+                <a href="{{ url_for('publico.index') }}">
+                    <i class="fas fa-utensils"></i> Arrow <span>Food</span>
+                </a>
+            </div>
+           <ul class="nav-links">
+                <li><a href="{{ url_for('publico.index') }}"><i class="fas fa-book"></i> Cardápio</a></li>
+
+                {% if session.get('id') %}
+                    
+                    <li>
+                        <a href="{{url_for('publico.view_carrinho')}}">
+                            <i class="fas fa-shopping-cart"></i>
+                            <span id="cart-count">{{ session.get('carrinho', {}) | length }}</span>
+                        </a>
+                    </li>
+
+                    <li class="user-dropdown">
+                        <div class="user-profile" onclick="toggleDropdown()">
+                            <span>{{ session.get('nome') }}</span>
+                            <img src="{{ url_for('static', filename='uploads/usuarios/' + (session.get('photo') or 'default_user.png')) }}" alt="Foto">
+                            <i class="fas fa-chevron-down"></i>
+                        </div>
+                        
+                        <ul class="dropdown-menu" id="userMenu">
+                            <li><a href="{{url_for('auth.perfil')}}"><i class="fas fa-user"></i> Perfil</a></li>
+                            {% if session.get('tipo_usuario') == 'admin' %}
+                                <li><a href="{{ url_for('admin.dashboard') }}"><i class="fas fa-cogs"></i> Painel Aministrativo</a></li>
+                            {% endif %}
+                            <li><a href="#"><i class="fas fa-user-cog"></i> Configurações</a></li>
+                            <li><a href="#"><i class="fas fa-question-circle"></i> Ajuda</a></li>
+                            <li><a href="#"><i class="fas fa-file-contract"></i> Termos de Uso</a></li>
+                            <hr>
+                            <li><a href="{{ url_for('auth.logout') }}" class="logout-link"><i class="fas fa-sign-out-alt"></i> Sair</a></li>
+                        </ul>
+                    </li>
+                {% else %}
+                    <li><a href="{{ url_for('auth.login') }}">Login</a></li>
+                    <li><a href="{{ url_for('auth.register') }}" class="btn-login">Cadastrar</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+    </header>
+
+    <main class="container">
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <footer>
+        <div class="footer-content">
+            <p>&copy; 2025 Arrow Restaurante - Todos os direitos reservados.</p>
+            <div class="socials">
+                <i class="fab fa-instagram"></i>
+                <i class="fab fa-facebook"></i>
+            </div>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

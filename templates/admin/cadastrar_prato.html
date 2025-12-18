@@ -1,0 +1,132 @@
+{% extends 'base.html' %}
+
+{% block title %}Novo Prato - Admin{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <div class="form-card">
+        <div class="form-header">
+            <h2><i class="fas fa-plus-circle"></i> Cadastrar Novo Prato</h2>
+            <p>Preencha os dados abaixo para adicionar ao cardápio</p>
+        </div>
+
+        <form id="formPrato">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="nome">Nome do Prato</label>
+                    <input type="text" id="nome" name="nome" placeholder="Ex: Risoto de Alho Poró" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="categoria">Categoria</label>
+                    <select id="categoria" name="categoria_id" required>
+                        <option value="" disabled selected>Selecione...</option>
+                        {% for cat in categorias %}
+                        <option value="{{ cat.id }}">{{ cat.nome }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="preco">Preço (R$)</label>
+                <input type="number" id="preco" name="preco" step="0.01" placeholder="0.00" required>
+            </div>
+
+            <div class="form-group">
+                <label for="descricao">Descrição</label>
+                <textarea id="descricao" name="descricao" rows="3" placeholder="Ingredientes e detalhes..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Imagem do Prato</label>
+                <div class="image-upload-wrapper">
+                    <input type="file" id="inputImagem" accept="image/*" hidden>
+                    <label for="inputImagem" class="upload-area">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <span>Clique para enviar foto</span>
+                        <img id="previewPrato" src="" style="display: none;">
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <a href="{{ url_for('admin.dashboard') }}" class="btn-cancel">Cancelar</a>
+                <button type="submit" class="btn-submit">Salvar Prato</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+    
+    // --- Lógica de Cadastro de Prato ---
+    const inputImgPrato = document.getElementById('inputImagem');
+    const previewImgPrato = document.getElementById('previewPrato');
+    const formPrato = document.getElementById('formPrato');
+
+    // 1. Preview da Imagem do Prato (Só roda se os IDs existirem na página)
+    if (inputImgPrato && previewImgPrato) {
+        inputImgPrato.addEventListener('change', function() {
+            const file = this.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    previewImgPrato.src = e.target.result;
+                    previewImgPrato.style.display = 'block';
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+    }
+
+    // 2. Envio do Formulário de Prato
+    if (formPrato) {
+        formPrato.addEventListener('submit', async function(e) {
+            // BLOQUEIA o envio automático que gera o GET na URL
+            e.preventDefault();
+            
+            // Pega o base64 se houver imagem, senão null
+            const imagemBase64 = (previewImgPrato && previewImgPrato.src.includes('base64')) 
+                                 ? previewImgPrato.src 
+                                 : null;
+
+            const dados = {
+                nome: document.getElementById('nome').value,
+                categoria_id: document.getElementById('categoria').value,
+                preco: document.getElementById('preco').value,
+                descricao: document.getElementById('descricao').value,
+                imagem: imagemBase64
+            };
+
+            console.log("Enviando dados do prato...", dados);
+
+            try {
+                const response = await fetch('/prato/cadastrar', { 
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json' 
+                    },
+                    body: JSON.stringify(dados)
+                });
+
+                const resultado = await response.json();
+
+                if (response.ok) {
+                    alert(resultado.mensagem || 'Prato cadastrado com sucesso!');
+                    window.location.href = '/admin/dashboard';
+                } else {
+                    alert('Erro: ' + (resultado.erro || 'Falha ao cadastrar prato'));
+                }
+            } catch (error) {
+                console.error("Erro na requisição:", error);
+                alert("Erro de conexão com o servidor.");
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

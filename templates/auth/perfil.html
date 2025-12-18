@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+
+{% block title %}Meu Perfil - Arrow Food{% endblock %}
+
+{% block content %}
+<div class="profile-container">
+    <div class="profile-card">
+        <div class="profile-header">
+            <div class="profile-img-container">
+                <img src="{{ url_for('static', filename='uploads/usuarios/' + (usuario.photo or 'default_user.png')) }}" alt="Foto de Perfil">
+                <button class="btn-edit-photo" title="Alterar foto" onclick="abrirModal()">
+                    <i class="fas fa-camera"></i>
+                </button>
+            </div>
+            <h2>{{ usuario.nome }}</h2>
+            <span class="badge-tipo">{{ usuario.tipo_usuario | upper }}</span>
+        </div>
+
+        <div class="profile-body">
+            <div class="info-group">
+                <label><i class="fas fa-envelope"></i> E-mail</label>
+                <p>{{ usuario.email }}</p>
+            </div>
+
+            <div class="info-group">
+                <label><i class="fas fa-id-badge"></i> Tipo de Conta</label>
+                <p>{{ 'Administrador' if usuario.tipo_usuario == 'admin' else 'Cliente' }}</p>
+            </div>
+
+            <div class="info-group">
+                <label><i class="fas fa-calendar-alt"></i> Membro desde</label>
+                <p>Dezembro de 2025</p> </div>
+        </div>
+
+        <div class="profile-footer">
+            <a href="#" class="btn-edit-profile">Editar Perfil</a>
+            <a href="{{ url_for('auth.logout') }}" class="btn-logout-alt">Sair da Conta</a>
+        </div>
+    </div>
+</div>
+
+
+<div id="modalFoto" class="modal">
+    <div class="modal-content">
+        <span class="close-modal" onclick="fecharModal()">&times;</span>
+        <h3>Alterar Foto de Perfil</h3>
+        <p>Escolha uma imagem quadrada para melhor resultado.</p>
+        
+        <div class="upload-area">
+            <input type="file" id="inputFoto" accept="image/*" hidden>
+            <label for="inputFoto" class="btn-escolher">
+                <i class="fas fa-file-image"></i> Escolher Arquivo
+            </label>
+            <div id="previewContainer" class="preview-container">
+                <img id="imgPreview" src="" alt="Preview" style="display: none;">
+            </div>
+        </div>
+        
+        <button id="btnSalvarFoto" class="btn-auth" disabled onclick="enviarFoto()">
+            Salvar Nova Foto
+        </button>
+    </div>
+</div>
+{% endblock %}

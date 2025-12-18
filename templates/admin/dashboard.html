@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+
+{% block title %}Painel Administrativo{% endblock %}
+
+{% block content %}
+<div class="admin-layout">
+    <aside class="admin-sidebar">
+        <nav>
+            <ul>
+                <li><a href="{{ url_for('admin.dashboard') }}" class="active"><i class="fas fa-home"></i> Resumo</a></li>
+                <li><a href="{{ url_for('categoria.listar') }}"><i class="fas fa-list"></i> Categorias</a></li>
+                <li><a href="{{ url_for('prato.listar') }}"><i class="fas fa-hamburger"></i> Pratos</a></li>
+                <li><a href="#"><i class="fas fa-shopping-bag"></i> Pedidos</a></li>
+            </ul>
+        </nav>
+    </aside>
+
+    <main class="admin-main">
+        <h1>Dashboard Administrativo</h1>
+        
+        <div class="stats-grid">
+            <div class="stat-card">
+                <i class="fas fa-utensils"></i>
+                <div class="info">
+                    <h3>{{ pratos }}</h3>
+                    <p>Pratos Cadastrados</p>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <i class="fas fa-tags"></i>
+                <div class="info">
+                    <h3>{{ categorias }}</h3>
+                    <p>Categorias</p>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <i class="fas fa-users"></i>
+                <div class="info">
+                    <h3>{{ usuarios }}</h3>
+                    <p>Clientes</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="admin-actions">
+            <h2>Ações Rápidas</h2>
+            <div class="btn-group">
+                <a href="{{ url_for('prato.create_prato') }}" class="btn-action"><i class="fas fa-plus"></i> Novo Prato</a>
+                <a href="{{ url_for('categoria.create_categoria') }}" class="btn-action"><i class="fas fa-folder-plus"></i> Nova Categoria</a>
+            </div>
+        </div>
+    </main>
+</div>
+{% endblock %}

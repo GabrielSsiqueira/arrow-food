@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+
+{% block title %}Nova Categoria - Admin{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <div class="form-card">
+        <div class="form-header">
+            <h2><i class="fas fa-plus-circle"></i> Cadastrar Nova Categoria</h2>
+            <p>Preencha os dados abaixo para adicionar ao cardápio</p>
+        </div>
+
+        <form id="formCategoria">
+           
+            <div class="form-group">
+                <label for="nome">Nome da Categoria</label>
+                <input type="text" id="nome" name="nome" placeholder="Ex: Pizza, Hamburguer" required>
+            </div>
+                
+           
+
+            <div class="form-group">
+                <label for="descricao">Descrição</label>
+                <textarea id="descricao" name="descricao" rows="3" placeholder="detalhes..."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Imagem da Categoria</label>
+                <div class="image-upload-wrapper">
+                    <input type="file" id="inputImagemCat" accept="image/*" hidden>
+                    <label for="inputImagemCat" class="upload-area">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <span>Clique para enviar foto</span>
+                        <img id="previewCategoria" src="" style="display: none;">
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <a href="{{ url_for('admin.dashboard') }}" class="btn-cancel">Cancelar</a>
+                <button type="submit" class="btn-submit">Salvar Categoria</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Aguarda o navegador ler todo o HTML antes de procurar os IDs
+document.addEventListener('DOMContentLoaded', function() {
+
+    // --- Lógica de Cadastro de Categoria ---
+    const inputImgCat = document.getElementById('inputImagemCat');
+    const previewImgCat = document.getElementById('previewCategoria');
+    const formCategoria = document.getElementById('formCategoria');
+
+    // 1. Configuração do Preview
+    if (inputImgCat && previewImgCat) {
+        inputImgCat.addEventListener('change', function() {
+            const file = this.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    previewImgCat.src = e.target.result;
+                    previewImgCat.style.display = 'block';
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+    }
+
+    // 2. Envio do Formulário via Fetch
+    if (formCategoria) {
+        formCategoria.addEventListener('submit', async (e) => {
+            // MUITO IMPORTANTE: Impede o navegador de fazer o GET padrão
+            e.preventDefault();
+
+            const imagemParaEnviar = (previewImgCat && previewImgCat.src.includes('base64')) 
+                                     ? previewImgCat.src 
+                                     : null;
+            
+            const dados = {
+                nome: document.getElementById('nome').value,
+                descricao: document.getElementById('descricao').value,
+                imagem: imagemParaEnviar
+            };
+
+            try {
+                // Aqui garantimos que vai para a rota de cadastro POST
+                const response = await fetch('/categoria/cadastrar', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(dados)
+                });
+
+                const resultado = await response.json();
+
+                if (response.ok) {
+                    alert(resultado.mensagem);
+                    window.location.href = '/admin/dashboard';
+                } else {
+                    alert('Erro: ' + (resultado.erro || 'Falha ao cadastrar'));
+                }
+            } catch (error) {
+                console.error("Erro na requisição:", error);
+                alert("Não foi possível conectar ao servidor.");
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

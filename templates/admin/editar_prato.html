@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+
+{% block title %}Editar Prato - Admin{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <div class="form-card">
+        <div class="form-header">
+            <h2><i class="fas fa-utensils"></i> Editar Prato</h2>
+            <p>Editando: <strong>{{ prato.nome }}</strong></p>
+        </div>
+
+        <input type="hidden" id="prato_id" value="{{ prato.id }}">
+
+        <form id="formEditarPrato">
+            <div class="form-group">
+                <label for="nome">Nome do Prato</label>
+                <input type="text" id="nome" name="nome" value="{{ prato.nome }}" required>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="preco">Preço (R$)</label>
+                    <input type="number" id="preco" name="preco" step="0.01" value="{{ prato.preco }}" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="categoria_id">Categoria</label>
+                    <select id="categoria_id" name="categoria_id" required>
+                        {% for cat in categorias %}
+                            <option value="{{ cat.id }}" {% if cat.id == prato.categoria_id %}selected{% endif %}>
+                                {{ cat.nome }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="descricao">Descrição</label>
+                <textarea id="descricao" name="descricao" rows="3" required>{{ prato.descricao }}</textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Imagem do Prato</label>
+                <p style="font-size: 0.8rem; color: #636e72;">(Selecione um arquivo apenas se desejar trocar a foto atual)</p>
+                <div class="image-upload-wrapper">
+                    <input type="file" id="inputImagemPrato" accept="image/*">
+                    <div class="preview-wrapper" style="margin-top: 15px;">
+                        <img id="previewPrato" 
+                             src="{{ url_for('static', filename='uploads/pratos/' + prato.imagem) }}" 
+                             style="width: 180px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1);">
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <a href="{{ url_for('prato.listar') }}" class="btn-cancel">Cancelar</a>
+                <button type="submit" class="btn-submit">Salvar Alterações</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const formEditar = document.getElementById('formEditarPrato');
+        const inputImg = document.getElementById('inputImagemPrato');
+        const previewImg = document.getElementById('previewPrato');
+        const pratoId = document.getElementById('prato_id')?.value;
+
+        // 1. Lógica de Preview de Imagem
+        if (inputImg && previewImg) {
+            inputImg.addEventListener('change', function() {
+                const file = this.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        previewImg.src = e.target.result; // Coloca o Base64 no preview
+                    }
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
+
+        // 2. Envio do Formulário via Fetch (JSON)
+        if (formEditar) {
+            formEditar.addEventListener('submit', async (e) => {
+                e.preventDefault();
+
+                // Só envia a imagem se o src for um Base64 novo (começa com data:image)
+                const novaImagem = previewImg.src.startsWith('data:image') ? previewImg.src : null;
+
+                const dados = {
+                    nome: document.getElementById('nome').value,
+                    descricao: document.getElementById('descricao').value,
+                    preco: document.getElementById('preco').value,
+                    categoria_id: document.getElementById('categoria_id').value,
+                    imagem: novaImagem
+                };
+
+                try {
+                    const response = await fetch(`/prato/atualizar/${pratoId}`, {
+                        method: 'POST', // Usando POST conforme definido na sua rota prato_bp
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(dados)
+                    });
+
+                    const resultado = await response.json();
+
+                    if (response.ok) {
+                        alert("Prato atualizado com sucesso!");
+                        window.location.href = '/prato/list'; // Redireciona para a listagem
+                    } else {
+                        alert("Erro ao atualizar: " + (resultado.erro || "Falha desconhecida"));
+                    }
+                } catch (error) {
+                    console.error("Erro na requisição:", error);
+                    alert("Não foi possível conectar ao servidor.");
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

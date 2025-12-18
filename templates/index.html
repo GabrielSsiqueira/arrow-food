@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+
+{% block title %}Cardápio - Arrow Food{% endblock %}
+
+{% block content %}
+<section class="menu-section">
+    <h1>Nosso Cardápio</h1>
+    
+    <nav class="category-nav">
+        <button onclick="filtrarPratos(0)" class="btn-cat active">Todos</button>
+        {% for cat in categorias %}
+            <button onclick="filtrarPratos({{ cat.id }})" class="btn-cat">
+                {{ cat.nome }}
+            </button>
+        {% endfor %}
+    </nav>
+
+    <div id="pratos-container" class="pratos-grid">
+        {% for prato in pratos %}
+            <div class="card-prato">
+                <div class="img-container">
+                    <img src="{{ url_for('static', filename='uploads/pratos/' + prato.imagem) }}" alt="{{ prato.nome }}">
+                </div>
+                <div class="card-info">
+                    <h3>{{ prato.nome }}</h3>
+                    <p>{{ prato.descricao }}</p>
+                    <div class="card-footer">
+                        <span class="price">R$ {{ "%.2f"|format(prato.preco) }}</span>
+                        <button class="btn-add" onclick="adicionarAoCarrinho({{ prato.id }})">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function filtrarPratos(id) {
+    fetch(`/filtrar/${id}`)
+        .then(res => res.json())
+        .then(data => {
+            const container = document.getElementById('pratos-container');
+            container.innerHTML = ''; // Limpa os pratos atuais
+
+            data.forEach(prato => {
+                container.innerHTML += `
+                    <div class="card-prato">
+                        <div class="img-container">
+                            <img src="/static/uploads/pratos/${prato.imagem}">
+                        </div>
+                        <div class="card-info">
+                            <h3>${prato.nome}</h3>
+                            <p>${prato.descricao}</p>
+                            <div class="card-footer">
+                                <span class="price">R$ ${prato.preco.toFixed(2)}</span>
+                                <button class="btn-add" onclick="adicionarAoCarrinho(${prato.id})">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                       
+                        
+                    </div>
+                `;
+            });
+        });
+    }
+</script>
+{% endblock %}

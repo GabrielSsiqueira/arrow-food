@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+
+{% block title %}Gerenciar Pratos - Admin{% endblock %}
+
+{% block content %}
+<div class="container admin-list-container">
+    <div class="list-header">
+        <div>
+            <h1>Gerenciamento de Pratos</h1>
+            <p>Total de {{ pratos|length }} pratos cadastrados</p>
+        </div>
+        <a href="{{ url_for('prato.create_prato') }}" class="btn-add-new">
+            <i class="fas fa-plus"></i> Novo Prato
+        </a>
+    </div>
+
+    <div class="table-card">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>Imagem</th>
+                    <th>Nome</th>
+                    <th>Categoria</th>
+                    <th>Preço</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for prato in pratos %}
+                <tr id="row-prato-{{ prato.id }}">
+                    <td>
+                        <img src="{{ url_for('static', filename='uploads/pratos/' + prato.imagem) }}" class="img-thumb">
+                    </td>
+                    <td>
+                        <span class="prato-nome">{{ prato.nome }}</span>
+                        <small class="prato-desc-curta">{{ prato.descricao[:40] }}...</small>
+                    </td>
+                    <td><span class="badge-cat">{{ prato.categoria.nome }}</span></td>
+                    <td><strong>R$ {{ "%.2f"|format(prato.preco) }}</strong></td>
+                    <td class="actions">
+                        <a href="{{url_for('prato.edit', id=prato.id )}}" class="btn-edit" title="Editar"><i class="fas fa-edit"></i></a>
+                        <button onclick="confirmarExclusao({{ prato.id }}, '{{ prato.nome }}')" class="btn-delete" title="Excluir">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    async function confirmarExclusao(id, nome) {
+        if (confirm(`Deseja realmente excluir o prato "${nome}"?`)) {
+            try {
+                const response = await fetch(`/prato/deletar/${id}`, {
+                    method: 'DELETE'
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    // Remove a linha da tabela com um efeito visual
+                    const row = document.getElementById(`row-prato-${id}`);
+                    row.style.opacity = '0';
+                    setTimeout(() => row.remove(), 300);
+                } else {
+                    alert("Erro ao excluir: " + result.erro);
+                }
+            } catch (error) {
+                alert("Erro de conexão ao tentar excluir.");
+            }
+        }
+    }
+</script>
+{% endblock %}

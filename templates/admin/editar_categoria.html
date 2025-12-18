@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+
+{% block title %}Editar Categoria - Admin{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <div class="form-card">
+        <div class="form-header">
+            <h2><i class="fas fa-edit"></i> Editar Categoria</h2>
+            <p>Alterando: <strong>{{ categoria.nome }}</strong></p>
+        </div>
+
+        <input type="hidden" id="categoria_id" value="{{ categoria.id }}">
+
+        <form id="formEditarCategoria">
+            <div class="form-group">
+                <label for="nome">Nome da Categoria</label>
+                <input type="text" id="nome" name="nome" value="{{ categoria.nome }}" required>
+            </div>
+
+            <div class="form-group">
+                <label for="descricao">Descrição</label>
+                <textarea id="descricao" name="descricao" rows="3">{{ categoria.descricao }}</textarea>
+            </div>
+
+            <div class="form-group">
+                <label>Imagem da Categoria</label>
+                <p style="font-size: 0.8rem; color: #636e72;">(Deixe em branco para manter a imagem atual)</p>
+                <div class="image-upload-wrapper">
+                    <input type="file" id="inputImagemCat" accept="image/*">
+                    
+                    <div class="preview-wrapper" style="margin-top: 15px;">
+                        <p style="font-size: 0.75rem;">Visualização:</p>
+                        <img id="previewCategoria" 
+                             src="{{ url_for('static', filename='uploads/categorias/' + (categoria.imagem or 'default.png')) }}" 
+                             style="width: 150px; border-radius: 8px; border: 2px solid #fab1a0;">
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <a href="{{ url_for('categoria.listar') }}" class="btn-cancel">Cancelar</a>
+                <button type="submit" class="btn-submit">Salvar Alterações</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const formEditar = document.getElementById('formEditarCategoria');
+        const inputImg = document.getElementById('inputImagemCat');
+        const previewImg = document.getElementById('previewCategoria');
+        const catId = document.getElementById('categoria_id')?.value;
+
+        // 1. Troca o preview se o usuário escolher uma nova foto
+        if (inputImg && previewImg) {
+            inputImg.addEventListener('change', function() {
+                const file = this.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        previewImg.src = e.target.result;
+                    }
+                    reader.readAsDataURL(file);
+                }
+            });
+        }
+
+        // 2. Envio da Atualização
+        if (formEditar) {
+            formEditar.addEventListener('submit', async (e) => {
+                e.preventDefault();
+
+                // Só enviamos o Base64 se a imagem no preview for uma NOVA imagem (data:image)
+                const novaImagem = previewImg.src.startsWith('data:image') ? previewImg.src : null;
+
+                const dados = {
+                    nome: document.getElementById('nome').value,
+                    descricao: document.getElementById('descricao').value,
+                    imagem: novaImagem
+                };
+
+                try {
+                    const response = await fetch(`/categoria/atualizar/${catId}`, {
+                        method: 'POST', // Sua rota aceita POST e PUT
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(dados)
+                    });
+
+                    const resultado = await response.json();
+
+                    if (response.ok) {
+                        alert("Categoria atualizada com sucesso!");
+                        window.location.href = '/categoria/listar';
+                    } else {
+                        alert("Erro: " + resultado.erro);
+                    }
+                } catch (error) {
+                    alert("Erro ao conectar com o servidor.");
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

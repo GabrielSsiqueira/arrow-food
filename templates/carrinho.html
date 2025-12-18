@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+
+{% block title %}Meu Carrinho - Arrow Food{% endblock %}
+
+{% block content %}
+<section class="container carrinho-section">
+    <h1>Seu Carrinho</h1>
+
+    <div class="carrinho-wrapper">
+        <div class="carrinho-itens">
+            {% if itens %}
+                {% for item in itens %}
+                    <div class="item-carrinho" id="item-{{ item.id }}">
+                        <div class="item-foto">
+                            <img src="{{ url_for('static', filename='uploads/pratos/' + item.prato.imagem) }}" alt="{{ item.prato.nome }}">
+                        </div>
+                        <div class="item-detalhes">
+                            <h3>{{ item.prato.nome }}</h3>
+                            <p class="item-preco-unitario">R$ {{ "%.2f"|format(item.prato.preco) }}</p>
+                        </div>
+                        <div class="item-qtd">
+                            <button onclick="alterarQtd({{ item.id }}, -1)">-</button>
+                            <span id="qtd-{{ item.id }}">{{ item.quantidade }}</span>
+                            <button onclick="alterarQtd({{ item.id }}, 1)">+</button>
+                        </div>
+                        <div class="item-subtotal">
+                            <span id="sub-{{ item.id }}">R$ {{ "%.2f"|format(item.prato.preco * item.quantidade) }}</span>
+                        </div>
+                        <button class="btn-remover" onclick="removerItem({{ item.id }})">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="carrinho-vazio">
+                    <i class="fas fa-shopping-basket"></i>
+                    <p>Seu carrinho está vazio.</p>
+                    <a href="{{ url_for('publico.index') }}" class="btn-cat">Voltar ao Cardápio</a>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="carrinho-resumo">
+            <div class="resumo-card">
+                <h3>Resumo do Pedido</h3>
+                <div class="resumo-linha">
+                    <span>Subtotal</span>
+                    <span id="total-geral">R$ {{ "%.2f"|format(total) }}</span>
+                </div>
+                <div class="resumo-linha">
+                    <span>Taxa de Entrega</span>
+                    <span class="gratis">Grátis</span>
+                </div>
+                <hr>
+                <div class="resumo-linha total">
+                    <span>Total</span>
+                    <span id="total-final">R$ {{ "%.2f"|format(total) }}</span>
+                </div>
+                <button class="btn-finalizar" onclick="finalizarPedido()">
+                    Finalizar Pedido
+                </button>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    async function finalizarPedido() {
+        if (!confirm("Deseja finalizar seu pedido?")) return;
+
+        try {
+            const response = await fetch('/carrinho/finalizar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            });
+
+            if (response.ok) {
+                alert("Pedido enviado com sucesso! Status: Finalizado no Banco.");
+                window.location.href = '/'; // Ou uma página de sucesso
+            } else {
+                alert("Erro ao finalizar pedido.");
+            }
+        } catch (error) {
+            alert("Erro de conexão.");
+        }
+    }
+    async function alterarQtd(pratoId, delta) {
+        const response = await fetch('/carrinho/alterar-qtd', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: pratoId, delta: delta })
+        });
+
+        if (response.ok) {
+            const data = await response.json();
+            // Se a quantidade chegar a zero, removemos o elemento da tela
+            if (data.nova_qtd <= 0) {
+                document.getElementById(`item-${pratoId}`).remove();
+            } else {
+                document.getElementById(`qtd-${pratoId}`).innerText = data.nova_qtd;
+                document.getElementById(`sub-${pratoId}`).innerText = `R$ ${data.novo_subtotal.toFixed(2)}`;
+            }
+            document.getElementById('total-geral').innerText = `R$ ${data.total_geral.toFixed(2)}`;
+            document.getElementById('total-final').innerText = `R$ ${data.total_geral.toFixed(2)}`;
+        }
+    }
+
+    async function removerItem(pratoId) {
+        if (confirm("Deseja remover este item do carrinho?")) {
+            alterarQtd(pratoId, -999); // Gambiarra do bem para zerar a quantidade
+        }
+    }
+</script>
+{% endblock %}

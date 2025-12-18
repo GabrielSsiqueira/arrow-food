@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+
+{% block title %}Gerenciar Categorias - Admin{% endblock %}
+
+{% block content %}
+<div class="container admin-list-container">
+    <div class="list-header">
+        <div>
+            <h1>Gerenciamento de Categorias</h1>
+            <p>Total de {{ categorias|length }} categorias cadastradas</p>
+        </div>
+        <a href="{{ url_for('categoria.create_categoria') }}" class="btn-add-new">
+            <i class="fas fa-plus"></i> Nova Categoria
+        </a>
+    </div>
+
+    <div class="table-card">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>Imagem</th>
+                    <th>Nome</th>
+                    <th>Descrição</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cat in categorias %}
+                <tr id="row-cat-{{ cat.id }}">
+                    <td>
+                        <img src="{{ url_for('static', filename='uploads/categorias/' + (cat.imagem or 'default.png')) }}" class="img-thumb">
+                    </td>
+                    <td>
+                        <span class="prato-nome">{{ cat.nome }}</span>
+                    </td>
+                    <td>
+                        <small class="prato-desc-curta">
+                            {{ cat.descricao[:60] if cat.descricao else 'Sem descrição' }}...
+                        </small>
+                    </td>
+                    <td class="actions">
+                        <a href="{{url_for('categoria.edit', id=cat.id )}}" class="btn-edit" title="Editar"><i class="fas fa-edit"></i></a>
+                        <button onclick="excluirCategoria({{ cat.id }}, '{{ cat.nome }}')" class="btn-delete" title="Excluir">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    async function excluirCategoria(id, nome) {
+        // Alerta importante: categorias costumam ter pratos vinculados
+        const confirmacao = confirm(`Atenção: Excluir a categoria "${nome}" pode deixar os pratos vinculados sem categoria. Deseja continuar?`);
+        
+        if (confirmacao) {
+            try {
+                const response = await fetch(`/categoria/deletar/${id}`, {
+                    method: 'DELETE'
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    // Efeito visual de sumir a linha
+                    const row = document.getElementById(`row-cat-${id}`);
+                    row.style.transition = '0.3s';
+                    row.style.opacity = '0';
+                    row.style.transform = 'translateX(20px)';
+                    
+                    setTimeout(() => row.remove(), 300);
+                } else {
+                    alert("Erro ao excluir: " + (result.erro || "Falha desconhecida"));
+                }
+            } catch (error) {
+                console.error("Erro na requisição:", error);
+                alert("Erro de conexão com o servidor.");
+            }
+        }
+    }
+</script>
+{% endblock %}
